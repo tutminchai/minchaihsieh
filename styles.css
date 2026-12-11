@@ -445,6 +445,9 @@ html[lang="ja"] .contact-affiliation{font-size:16px;line-height:1.8}
 .exhibition-photo {
   width: 100%;
   height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center top;
   background: #211932;
 }
 .exhibition-caption {
