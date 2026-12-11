@@ -491,6 +491,54 @@ html[lang="ja"] .contact-affiliation{font-size:16px;line-height:1.8}
   text-decoration: underline;
   text-underline-offset: .2em;
 }
+.exhibition-poster[aria-haspopup="dialog"] { cursor: zoom-in; }
+html:has(.poster-dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.poster-dialog {
+  width: min(960px, calc(100vw - 24px), calc(100vh - 76px));
+  width: min(960px, calc(100vw - 24px), calc(100dvh - 76px));
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 16px 64px #0a121860;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.poster-dialog:not([open]) { display: none; }
+.poster-dialog::backdrop { background: rgb(10 18 24 / 82%); }
+.poster-dialog-bar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 6px 4px 16px;
+  background: var(--paper);
+}
+.poster-dialog-bar h2 { margin: 0; font: 600 16px/1.4 var(--sans); }
+.poster-dialog-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--white);
+  color: var(--ink);
+  font: 30px/1 Arial, sans-serif;
+}
+.poster-dialog-close:hover { color: var(--red); border-color: currentColor; }
+.poster-dialog-close:focus-visible { outline-offset: -4px; }
+.poster-dialog img { display: block; width: 100%; height: auto; }
+
 #research .research-fields {
   margin-bottom: 24px;
   padding: 0;

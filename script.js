@@ -111,6 +111,35 @@ if ('IntersectionObserver' in window) {
 }
 document.querySelector('#year').textContent = new Date().getFullYear();
 
+function closeOnBackdropClick(dialog) {
+  let pressedOutside = false;
+  const isOutside = event => {
+    if (event.target !== dialog) return false;
+    const box = dialog.getBoundingClientRect();
+    return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+  };
+  dialog.addEventListener('pointerdown', event => { pressedOutside = isOutside(event); });
+  dialog.addEventListener('click', event => {
+    if (pressedOutside && isOutside(event)) dialog.close();
+    pressedOutside = false;
+  });
+}
+
+const posterLink = document.querySelector('.exhibition-poster');
+const posterDialog = document.getElementById('exhibition-poster-dialog');
+if (posterLink && typeof posterDialog?.showModal === 'function') {
+  posterLink.setAttribute('aria-haspopup', 'dialog');
+  posterLink.setAttribute('aria-controls', posterDialog.id);
+  posterLink.addEventListener('click', event => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (!posterDialog.open) posterDialog.showModal();
+  });
+  posterDialog.querySelector('.poster-dialog-close').addEventListener('click', () => posterDialog.close());
+  posterDialog.addEventListener('close', () => posterLink.focus({ preventScroll: true }));
+  closeOnBackdropClick(posterDialog);
+}
+
 // The full archive stays on this page, so closing it returns to the selected talks.
 const talkArchive = document.querySelector('#talk-archive');
 const archiveOpeners = [...document.querySelectorAll('[data-open-talk-archive]')];
@@ -126,7 +155,6 @@ if (talkArchive && typeof talkArchive.showModal === 'function') {
   const normalizeSearch = value => value.normalize('NFKC').toLocaleLowerCase('zh-TW').replace(/臺/g, '台');
   const searchable = new Map(rows.map(row => [row, normalizeSearch(row.textContent + ' ' + (row.dataset.searchOriginal || ''))]));
   let opener;
-  let backdropPointer = false;
 
   function filterTalks() {
     const terms = normalizeSearch(search.value).trim().split(/\s+/).filter(Boolean);
@@ -175,18 +203,7 @@ if (talkArchive && typeof talkArchive.showModal === 'function') {
       first.focus();
     }
   });
-  // Only a press and release outside the panel closes the backdrop.
-  const outsidePanel = event => {
-    const box = talkArchive.getBoundingClientRect();
-    return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
-  };
-  talkArchive.addEventListener('pointerdown', event => {
-    backdropPointer = event.target === talkArchive && outsidePanel(event);
-  });
-  talkArchive.addEventListener('click', event => {
-    if (backdropPointer && event.target === talkArchive && outsidePanel(event)) talkArchive.close();
-    backdropPointer = false;
-  });
+  closeOnBackdropClick(talkArchive);
   search.addEventListener('input', filterTalks);
   yearFilter.addEventListener('change', filterTalks);
   reset.addEventListener('click', () => {
