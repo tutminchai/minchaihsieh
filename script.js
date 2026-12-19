@@ -153,7 +153,10 @@ if (talkArchive && typeof talkArchive.showModal === 'function') {
   const rows = [...talkArchive.querySelectorAll('.archive-record')];
   const groups = [...talkArchive.querySelectorAll('.archive-year-group')];
   const normalizeSearch = value => value.normalize('NFKC').toLocaleLowerCase('zh-TW').replace(/臺/g, '台');
-  const searchable = new Map(rows.map(row => [row, normalizeSearch(row.textContent + ' ' + (row.dataset.searchOriginal || ''))]));
+  const searchable = new Map(rows.map(row => {
+    const { searchOriginal, searchAlias } = row.dataset;
+    return [row, normalizeSearch([row.textContent, searchOriginal, searchAlias].join(' '))];
+  }));
   let opener;
 
   function filterTalks() {
