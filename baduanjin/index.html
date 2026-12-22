@@ -213,6 +213,16 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:489px) and (min-height:750px){
  .scene{min-height:452px}.figure{height:53%}
 }
+#readiness{color:#145d4e;font-weight:600}
+@media(min-width:761px) and (max-aspect-ratio:11/10){
+ .scene{background-size:134% 100%;background-position:68% 50%}
+ .scene::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#fff5e280,transparent 62%)}
+}
+@media(max-width:760px) and (max-height:750px){
+ .dialogInner{padding:21px 19px 24px}.badge{width:51px;height:51px;font-size:1.3rem;margin-bottom:12px}
+ #sheetTitle{margin-bottom:9px}#choices{margin-top:16px}#body{line-height:1.5}
+}
+@media(max-width:355px){.tools #help span{display:none}.tools #help{height:44px;width:44px}.tools #help:after{content:"";display:none}.feature #tagline{line-height:1.42}}
 
 </style>
 </head>
@@ -242,7 +252,7 @@ body:has(dialog[open]){overflow:hidden}
       </div>
       <div class="row tools">
         <button class="tool sound" aria-pressed="true" aria-label="語音提示"><svg class="ico"><use href="#i-sound"/></svg><span>語音開</span></button>
-        <button class="tool" id="help"><svg class="ico"><use href="#i-book"/></svg><span>玩法說明</span></button>
+        <button class="tool" id="help" aria-label="玩法說明"><svg class="ico"><use href="#i-book"/></svg><span>玩法說明</span></button>
       </div>
     </header>
     <div class="figure" aria-hidden="true">
@@ -320,7 +330,7 @@ body:has(dialog[open]){overflow:hidden}
     { name: '搖頭擺尾去心火', steps: ['雙手扶大腿，身體居中', '上身微微向左傾', '回到中間', '上身微微向右傾', '回到中間'], framing: '從頭到大腿和雙手都要入鏡' },
     { name: '兩手攀足固腎腰', steps: ['站直，雙手扶大腿', '沿腿往下滑，稍微前傾', '慢慢站直'], framing: '從頭到膝蓋和雙手都要入鏡' },
     { name: '攢拳怒目增氣力', steps: ['雙手收在腰旁', '左手慢慢向前伸', '收回腰旁', '右手慢慢向前伸', '收回腰旁'], framing: '從頭到大腿和雙手都要入鏡' },
-    { name: '背後七顛百病消', steps: ['站穩，雙腳踩平', '輕輕提起腳跟', '腳跟輕輕放下'], framing: '全身入鏡，腳尖和腳跟要看得見' }
+    { name: '背後七顛百病消', steps: ['站穩，雙腳踩平', '輕輕提起腳跟', '腳跟輕輕放下'], framing: '正面站穩，全身和雙腳都要入鏡' }
   ];
 
   const mean = (x, y) => (x + y) / 2;
@@ -616,8 +626,17 @@ body:has(dialog[open]){overflow:hidden}
   dialog('近七天練習紀錄','<p>今天已完成 '+tally()+' 關，含鏡頭闖關 '+count+' 關、示範跟練 '+(tally()-count)+' 關。</p>'+list+'</div><p class="note">綠葉為鏡頭闖關，金葉為自行確認的跟練。同一關只計一次。'+(canSave?'紀錄只留在這個瀏覽器。':'目前只能暫存至網頁關閉。')+'</p>','medal',[['繼續練習',()=>{}]]);
  };
  function prepare(){
-  dialog('準備好再開始','<p><strong>'+stages[index].name+'</strong>　'+stages[index].framing+'。</p><p>手機固定放好，正面朝向前鏡頭。開啟相機時需連網載入姿勢模型，畫面不錄影、不上傳。</p><p class="safety">'+tips[index]+' 若有不適請立即停止。</p><label style="display:flex;align-items:center;gap:10px;margin-top:14px"><input id="handsfree" type="checkbox" style="width:23px;height:23px;accent-color:#12604e" '+(autoNext?'checked':'')+'>過關休息 12 秒後，自動接下一關</label>','camera',
+  dialog('準備好再開始','<p><strong>'+stages[index].name+'</strong>　'+stages[index].framing+'。</p><p>將手機固定放好，正面朝向前鏡頭。畫面不錄影、不上傳。</p><p id="readiness" class="note" role="status">正在連網載入姿勢模型，鏡頭尚未開啟。</p><p class="safety">'+tips[index]+' 若有不適請立即停止。</p><label style="display:flex;align-items:center;gap:10px;margin-top:14px"><input id="handsfree" type="checkbox" style="width:23px;height:23px;accent-color:#12604e" '+(autoNext?'checked':'')+'>過關後休息 12 秒，自動接關</label>','camera',
   [['開啟前鏡頭',()=>{autoNext=$('handsfree').checked;begin('camera')},'camera'],['不用鏡頭，跟著練',()=>begin('guide'),'play']]);
+  const pending=$('readiness');
+  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){
+   pending.textContent='此瀏覽器無法開啟相機，請改用示範跟練。';return;
+  }
+  // Preload without requesting access to a camera. Permission always follows a separate tap.
+  deadline(loadModel(),48000,'model').then(()=>{
+   pending.textContent='姿勢模型已就緒，點下方按鈕再開鏡頭。';
+  }).catch(()=>{pending.textContent='暫時載不到姿勢模型，請確認網路，或改用示範跟練。'});
+
  }
  $('start').onclick=prepare;$('demo').onclick=()=>begin('guide');
  function stopTracks(s){s?.getTracks().forEach(t=>t.stop())}
@@ -767,7 +786,7 @@ body:has(dialog[open]){overflow:hidden}
    if(ticket!==id)return;
    $('cover').hidden=true;$('pause').disabled=false;phase='play';engine=create(index);
    status('等待入鏡',true);showStep(0,false);
-   speak(tips[index]+'。'+stages[index].steps[0]);
+   speak(tips[index]+stages[index].steps[0]);
    let last=-1,prevTime=-1,waitStart=0,lastPrompt=performance.now(),missingSince=0,wasMissing=true,failures=0,stamp=performance.now();
    function run(now){
     if(id!==ticket||phase!=='play')return;
@@ -801,7 +820,7 @@ body:has(dialog[open]){overflow:hidden}
        $('cue').textContent=stages[index].steps[step];$('tip').textContent=tips[index];
        if(now-lastPrompt>1800)speak(stages[index].steps[step]);lastPrompt=now;wasMissing=false;waitStart=now;
       }
-      if(r.hold>0)waitStart=now;
+      if(r.hold>0){waitStart=now;$('tip').textContent=tips[index]}
       status(r.hold>0?'動作已偵測':'已入鏡');
       if(now-lastPrompt>9000&&now-waitStart>6500){
        const reminder=index===7&&step===1?'提起後就輕輕放下。不穩請跳過。':stages[index].steps[step]+'，量力而為。';
